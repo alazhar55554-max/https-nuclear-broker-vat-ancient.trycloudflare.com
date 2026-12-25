@@ -1,0 +1,30 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ولاء رشفة كولد برو</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css"></head><body>
+<div class="stage">
+<aside><img src="logo-full.png" alt="رشفة كولد برو Rashfa Cold Brew" width="180"><div class="badge"><img src="logo.png" alt="رشفة"></div><p>شعار العلامة التجارية</p></aside>
+<div class="phone active" id="p-home">
+<header><img class="logo" src="logo.png" alt="رشفة"><b>كولد برو</b></header>
+<main>
+<section id="home"><h2>أهلاً بك</h2>
+ <div class="card">عضوية رشفة كولد برو<div class="big"><span id="points">0</span> <small>نقطة</small></div>رصيد النقاط</div>
+ <div class="row quick"><button id="use"><i>💲</i>استخدام النقاط</button><button id="all"><i>🧾</i>تاريخ المعاملات</button><button data-go="rewards"><i>🎁</i>العروض</button></div>
+ <p id="note" role="status"></p><h3>النشاط الأخير</h3><ul id="history"></ul>
+</section></main></div>
+<div class="phone" id="p-rewards"><main><section id="rewards">
+ <div class="title"><h2>مكافآت رشفة</h2><img class="logo" src="logo.png" alt="رشفة"></div><input id="search" type="search" placeholder="ابحث في المكافآت" aria-label="بحث">
+ <div id="reward"><div class="tile coffee"><i>☕</i><div><h3>قهوة مجانية</h3>عند إتمام 5 أختام</div></div>
+ <div class="tile"><b>تتبع 5 أختام</b><div class="stamps" id="stamps"></div><p id="progress"></p></div>
+ <div class="tile coffee"><i>☕</i><div><h3>قهوة مجانية</h3><button id="redeem">استبدال المكافأة</button></div></div></div>
+ <p id="none" hidden>لا توجد نتيجة. المكافأة المتاحة: قهوة مجانية.</p>
+</section></main></div>
+<div class="phone" id="p-card"><main><section id="card">
+ <div class="card"><p>⛶ اعرض الرمز للموظف</p><div id="qr"></div><p style="text-align:center;letter-spacing:2px" dir="ltr" id="code"></p></div>
+ <img class="art" src="art.png" alt="يد تمسك عبوة رشفة">
+ <div class="card row" style="align-items:center"><b>عضوية رشفة</b><img class="logo" src="logo-white.png" alt="رشفة" style="flex:0 0 90px"></div>
+</section>
+</main></div>
+<nav><button data-go="home" aria-current="true">الرئيسية</button><button data-go="rewards">الأختام</button><button data-go="card">بطاقتي</button></nav>
+<footer><b>رشفة كولد برو - واجهة المستخدم للولاء الرقمي</b><br>Rashfa Cold Brew - Digital Loyalty App</footer>
+</div>
+<dialog id="dlg"><form id="form"><b>اعتماد الموظف: صرف قهوة مجانية</b><input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="رمز الموظف" required><p id="err" role="alert"></p><button>تأكيد الصرف</button><button type="button" onclick="dlg.close()">إلغاء</button></form></dialog>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script><script src="api.js"></script><script src="app.js"></script></body></html>

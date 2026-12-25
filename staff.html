@@ -1,0 +1,14 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>لوحة الموظف | رشفة</title><link rel="stylesheet" href="style.css"></head><body>
+<div class="panel"><h2>لوحة الموظف</h2><input id="pin" type="password" inputmode="numeric" placeholder="رمز الموظف" autocomplete="off"><p id="msg" role="status"></p></div>
+<form class="panel" id="buy"><h3>تسجيل عملية شراء</h3><input id="mid" placeholder="رمز بطاقة العميل" required><input id="amount" type="number" step="0.001" min="0.001" placeholder="المبلغ" required><input id="invoice" placeholder="رقم الفاتورة" required><button>اعتماد الشراء وإضافة ختم</button><button type="button" id="red">صرف قهوة مجانية لهذه البطاقة</button></form>
+<div class="panel"><h3>سجل العمليات</h3><button id="show">عرض السجل</button><ul id="log"></ul></div>
+<form class="panel" id="change"><h3>تغيير رمز الموظف</h3><input id="newPin" type="password" inputmode="numeric" placeholder="الرمز الجديد (6 أرقام على الأقل)" required><button>حفظ الرمز الجديد</button></form>
+<script src="api.js"></script><script>
+let op=newOp(),busy=false;
+async function run(fn){if(busy)return;busy=true;try{$('msg').textContent=await fn()}catch(e){$('msg').textContent=e.message}busy=false;scrollTo(0,0)}
+const base=()=>({pin:$('pin').value,id:$('mid').value,opId:op});
+$('buy').onsubmit=e=>{e.preventDefault();run(async()=>{const m=await api('purchase',{...base(),amount:$('amount').value,invoice:$('invoice').value});op=newOp();$('amount').value=$('invoice').value='';return `تم الاعتماد. النقاط ${m.points}، الأختام ${m.stamps} من ${m.goal}`+(m.stamps>=m.goal?'. القهوة المجانية جاهزة للصرف':'')})};
+$('red').onclick=()=>{if($('mid').reportValidity())run(async()=>{await api('redeem',base());op=newOp();return 'تم صرف القهوة المجانية وتصفير الأختام'})};
+$('show').onclick=()=>run(async()=>{const d=await api('log',{pin:$('pin').value});$('log').replaceChildren(...d.log.map(l=>row(`${l.member}: ${label(l)} (${l.id.slice(0,8)})`,when(l.at))));return `${d.log.length} عملية`});
+$('change').onsubmit=e=>{e.preventDefault();run(async()=>{await api('pin',{pin:$('pin').value,newPin:$('newPin').value});$('pin').value=$('newPin').value='';return 'تم تغيير الرمز'})};
+</script></body></html>
