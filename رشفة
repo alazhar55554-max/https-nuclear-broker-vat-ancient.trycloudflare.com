@@ -1,0 +1,145 @@
+# انسخ القيم إلى Environment Variables في الاستضافة، ولا ترفع المفتاح السري إلى GitHub
+SUPABASE_URL=https://zdabubahyzocrsawregp.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=ضع_المفتاح_السري_هنا_في_الاستضافة_فقط
+STAFF_PIN=ضع_رمز_موظفين_من_6_إلى_12_رقمًا
+# تجهيز ونشر رشفة
+
+## 1) تجهيز قاعدة البيانات
+1. افتح مشروعك في Supabase.
+2. من القائمة اختر **محرر SQL (SQL Editor)** ثم **استعلام جديد (New query)**.
+3. افتح الملف `supabase-setup.sql` من هذه الحزمة، وانسخ محتواه كاملًا إلى المحرر.
+4. اضغط **Run / تشغيل**. يجب أن تظهر رسالة نجاح.
+
+## 2) النشر على Render
+1. ارفع محتويات هذه الحزمة إلى مستودع GitHub جديد.
+2. في Render أنشئ Web Service واربطه بالمستودع.
+3. اختر Node، وأمر البناء `npm install` وأمر التشغيل `npm start`.
+4. أضف Environment Variables في إعدادات الخدمة:
+   - `SUPABASE_URL` = `https://zdabubahyzocrsawregp.supabase.co`
+   - `SUPABASE_SERVICE_ROLE_KEY` = المفتاح السري الخاص بالمشروع (من Supabase > إعدادات المشروع > مفاتيح API > Secret key).
+   - `STAFF_PIN` = رمز موظفين تختاره من 6 إلى 12 رقمًا.
+5. احفظ الإعدادات ثم انشر الخدمة.
+
+## تنبيه أمني مهم
+- المفتاح `sb_publishable_...` الذي استُخدم لإعداد الواجهة ليس هو المفتاح الذي يحتاجه هذا الخادم لحفظ قاعدة البيانات.
+- الخادم يحتاج **Secret key** لأنه يعمل من جهة الخادم فقط. لا ترسله في المحادثة، ولا تضعه داخل ملفات المشروع أو GitHub. الصقه مباشرة في خانة `SUPABASE_SERVICE_ROLE_KEY` داخل إعدادات الاستضافة.
+- لا تشارك رمز الموظفين مع العملاء.
+- شغّل SQL قبل نشر الموقع.
+- اختبر تسجيل بطاقة وشراء وصرف قهوة قبل الاستخدام الحقيقي.
+- الخطة المجانية في Render قد تدخل في وضع السكون بعد عدم النشاط؛ قد تتأخر أول زيارة عند إيقاظ الخدمة.
+
+# بطاقة ولاء رشفة كولد برو
+
+## التشغيل
+1. ثبّت Node.js (الإصدار 18 أو أحدث). لا توجد حزم للتثبيت.
+2. ضع الشعار الرسمي في `public/logo.png`، ورسم اليد والعبوة في `public/art.png`.
+3. نفّذ: `node server.js`
+4. انسخ رمز الموظف الظاهر في أول تشغيل (أو حدده: `STAFF_PIN=رمزك node server.js`).
+5. العميل: http://localhost:3000 ، الموظف: http://localhost:3000/staff.html
+
+## القواعد
+- كل شراء معتمد = نقاط (10 لكل وحدة عملة، عدّل POINTS_PER_UNIT) + ختم واحد.
+- 5 أختام = قهوة مجانية. بعد الاكتمال لا تتراكم أختام إضافية حتى الصرف.
+
+## قبل الاستخدام الفعلي
+- انشره على استضافة دائمة مع HTTPS، وإلا يمكن التقاط الرمز على الشبكة.
+- خذ نسخًا احتياطية من `data.json`.
+- خلف وسيط (proxy) يصبح قفل المحاولات مشتركًا بين الجميع.
+- بطاقة العميل محفوظة في متصفحه؛ مسح بياناته يُنشئ بطاقة جديدة.
+services:
+  - type: web
+    name: rashfa-loyalty
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: SUPABASE_URL
+        value: https://zdabubahyzocrsawregp.supabase.co
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: STAFF_PIN
+        sync: false
+// Rashfa Loyalty server - Node.js 18+
+const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
+const PUB=path.join(__dirname,'public'),DB=path.join(__dirname,'data.json');
+const PORT=process.env.PORT||3000,POINTS_PER_UNIT=10,GOAL=5;
+const SUPABASE_URL=(process.env.SUPABASE_URL||'https://zdabubahyzocrsawregp.supabase.co').replace(/\/$/,'');
+const SUPABASE_KEY=process.env.SUPABASE_SERVICE_ROLE_KEY||'';
+const remote=!!(SUPABASE_URL&&SUPABASE_KEY);
+const hash=(pin,salt)=>crypto.scryptSync(pin,salt,32).toString('hex');
+const setPin=p=>{const salt=crypto.randomBytes(16).toString('hex');db.pin={salt,hash:hash(p,salt)}};
+let db,queue=Promise.resolve();
+function fail(msg,code=400){throw Object.assign(new Error(msg),{code})}
+async function persist(){
+ if(remote){
+  const r=await fetch(SUPABASE_URL+'/rest/v1/app_state?on_conflict=id',{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:1,state:db,updated_at:new Date().toISOString()})});
+  if(!r.ok)throw new Error('تعذر حفظ البيانات في قاعدة البيانات');
+ } else {
+  const tmp=DB+'.tmp';fs.writeFileSync(tmp,JSON.stringify(db));fs.renameSync(tmp,DB);
+ }
+}
+async function init(){
+ if(remote){
+  const r=await fetch(SUPABASE_URL+'/rest/v1/app_state?id=eq.1&select=state',{headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY}});
+  if(!r.ok)throw new Error('فشل الاتصال بقاعدة البيانات: '+r.status);
+  const rows=await r.json();
+  if(rows.length)db=rows[0].state;
+ }
+ if(!db&&fs.existsSync(DB))db=JSON.parse(fs.readFileSync(DB,'utf8'));
+ if(!db){db={members:{},log:[]};const pin=process.env.STAFF_PIN||String(crypto.randomInt(100000,1000000));setPin(pin);await persist();console.log('رمز الموظف الأولي (احتفظ به بأمان): '+pin)}
+ if(!db.members||!db.log||!db.pin)throw new Error('بيانات قاعدة البيانات غير مكتملة');
+}
+const fails=new Map();
+function auth(pin,ip){
+ const f=fails.get(ip)||{n:0,until:0};
+ if(Date.now()<f.until)fail('محاولات كثيرة. انتظر 5 دقائق.',429);
+ const valid=typeof pin==='string'&&/^\d{6,12}$/.test(pin)&&crypto.timingSafeEqual(Buffer.from(hash(pin,db.pin.salt),'hex'),Buffer.from(db.pin.hash,'hex'));
+ if(!valid){f.n++;if(f.n>=5){f.until=Date.now()+300000;f.n=0}fails.set(ip,f);fail('رمز الموظف غير صحيح',401)}
+ fails.delete(ip);
+}
+const member=id=>{const k=String(id||'').trim().toUpperCase();return Object.hasOwn(db.members,k)?db.members[k]:fail('البطاقة غير موجودة',404)};
+const view=m=>({...m,goal:GOAL,history:db.log.filter(l=>l.member===m.id).slice(-200).reverse()});
+function record(m,opId,data){db.log.push({id:crypto.randomUUID(),opId,member:m.id,at:new Date().toISOString(),...data});}
+function checkOp(id){if(!/^[\w-]{8,64}$/.test(id||''))fail('معرّف العملية مفقود');if(db.log.some(l=>l.opId===id))fail('هذه العملية مسجلة مسبقًا',409)}
+const api={
+ join(){const id=crypto.randomBytes(6).toString('hex').toUpperCase();db.members[id]={id,points:0,stamps:0};return view(db.members[id])},
+ me(b){return view(member(b.id))},
+ purchase(b,ip){auth(b.pin,ip);const m=member(b.id);checkOp(b.opId);const amount=Number(b.amount),invoice=String(b.invoice||'').trim().slice(0,30);
+ if(!(Number.isFinite(amount)&&amount>0&&amount<=1000))fail('أدخل مبلغًا صحيحًا');if(!invoice)fail('أدخل رقم الفاتورة');if(db.log.some(l=>l.invoice===invoice))fail('رقم الفاتورة مستخدم من قبل',409);
+ const points=Math.round(amount*POINTS_PER_UNIT),stamp=m.stamps<GOAL?1:0;m.points+=points;m.stamps+=stamp;record(m,b.opId,{type:'purchase',amount,invoice,points,stamp});return view(m)},
+ redeem(b,ip){auth(b.pin,ip);const m=member(b.id);checkOp(b.opId);if(m.stamps<GOAL)fail('لم تكتمل الأختام الخمسة بعد');m.stamps=0;record(m,b.opId,{type:'redeem'});return view(m)},
+ log(b,ip){auth(b.pin,ip);return{log:db.log.slice(-200).reverse()}},
+ pin(b,ip){auth(b.pin,ip);if(!/^\d{6,12}$/.test(b.newPin||''))fail('الرمز الجديد من 6 إلى 12 رقمًا');setPin(b.newPin);return{ok:true}}
+};
+const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.ico':'image/x-icon'};
+const server=http.createServer((req,res)=>{
+ const send=(c,o)=>{if(res.headersSent)return;res.writeHead(c,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(o))};
+ const url=new URL(req.url,'http://localhost');
+ if(req.method==='GET'&&url.pathname==='/health'){res.writeHead(200,{'Content-Type':'text/plain'});return res.end('ok')}
+ if(req.method==='POST'&&url.pathname.startsWith('/api/')){
+  if(!(req.headers['content-type']||'').startsWith('application/json'))return send(415,{error:'طلب غير مقبول'});
+  let s='';req.on('data',d=>{s+=d;if(s.length>5000){req.destroy()}});req.on('end',()=>{
+   queue=queue.then(async()=>{
+    try{const name=url.pathname.slice(5);if(!Object.hasOwn(api,name))fail('غير موجود',404);const result=api[name](JSON.parse(s||'{}'),req.socket.remoteAddress||'unknown');if(['join','purchase','redeem','pin'].includes(name))await persist();send(200,result)}
+    catch(e){send(e.code||500,{error:e.message||'حدث خطأ في الخادم'})}
+   }).catch(()=>send(500,{error:'حدث خطأ في الخادم'}));
+  });return;
+ }
+ if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405);return res.end()}
+ let rel=decodeURIComponent(url.pathname==='/'?'/index.html':url.pathname).replace(/^\/+/,'');
+ if(!rel)rel='index.html';
+ const file=path.resolve(PUB,rel);
+ if(!file.startsWith(PUB+path.sep)){res.writeHead(403);return res.end()}
+ fs.readFile(file,(err,data)=>{if(err){res.writeHead(404);return res.end('Not found')}res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream','X-Content-Type-Options':'nosniff'});res.end(data)});
+});
+init().then(()=>server.listen(PORT,()=>console.log('Rashfa running on port '+PORT))).catch(e=>{console.error(e);process.exit(1)});
+create table if not exists public.app_state (
+  id integer primary key check (id = 1),
+  state jsonb not null,
+  updated_at timestamptz not null default now()
+);
+alter table public.app_state enable row level security;
+-- لا تنشئ سياسات وصول عامة. الخادم فقط يتصل باستخدام Service Role Key.
+
